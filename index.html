@@ -1,0 +1,192 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beat Lab — Dark Trap Studio</title>
+<style>
+:root{--bg:#0a0614;--panel:#150d26;--panel2:#1d1236;--line:#33215c;--text:#f3efff;--muted:#b3a6d9;--accent:#a855f7;--green:#34d399;--gold:#fbbf24;--red:#fb7185}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:radial-gradient(900px 520px at 85% -10%,rgba(168,85,247,.35),transparent 60%),radial-gradient(700px 420px at 0% 110%,rgba(52,211,153,.18),transparent 60%),var(--bg);color:var(--text)}
+.wrap{max-width:1120px;margin:auto;padding:24px 16px 56px}header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center}
+.logo{font-weight:950;font-size:21px}.pill{border:1px solid var(--line);border-radius:999px;padding:7px 12px;color:var(--muted);font-size:13px}
+h1{font-size:clamp(36px,6vw,60px);line-height:1.02;margin:30px 0 8px}.grad{background:linear-gradient(90deg,var(--accent),var(--green));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{color:var(--muted);line-height:1.55;max-width:760px}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px}
+.transport{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button{border:0;border-radius:12px;padding:13px 18px;font-weight:900;cursor:pointer;background:#241546;color:var(--text);border:1px solid var(--line);min-height:50px}
+button.primary{background:linear-gradient(90deg,var(--accent),var(--green));color:#0b0618;border:0;font-size:16px;padding:14px 26px}
+button.active{background:linear-gradient(90deg,var(--accent),var(--green));color:#0b0618}
+.sliders{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:16px}@media(max-width:800px){.sliders{grid-template-columns:1fr 1fr}}
+label{font-size:12px;color:var(--muted);font-weight:800;display:block;margin-bottom:6px}input[type=range]{width:100%;accent-color:var(--accent)}
+.val{color:var(--text);font-weight:900}
+.seq{overflow-x:auto;padding-bottom:6px}.row{display:grid;grid-template-columns:92px repeat(16,minmax(38px,1fr));gap:6px;align-items:center;margin:7px 0;min-width:760px}
+.tname{font-weight:900;font-size:13px;cursor:pointer}.tname small{display:block;color:var(--muted);font-weight:600}
+.step{height:46px;border-radius:10px;background:#120a24;border:1px solid var(--line);padding:0;min-height:46px}
+.step.beat{background:#1a0f33}.step.on{background:linear-gradient(180deg,var(--accent),#6d28d9);box-shadow:0 0 14px rgba(168,85,247,.45)}
+.step.on.alt{background:linear-gradient(180deg,var(--green),#059669)}
+.step.playing{outline:2px solid var(--gold);outline-offset:1px}
+.pads{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}@media(max-width:700px){.pads{grid-template-columns:1fr 1fr}}
+.pad{height:86px;font-size:16px;border-radius:16px;background:linear-gradient(180deg,#2a1850,#170d30)}
+.pad:active{transform:scale(.97);background:linear-gradient(180deg,var(--accent),#6d28d9)}
+.presets{display:flex;gap:9px;flex-wrap:wrap}.note{color:var(--muted);font-size:13px;line-height:1.55}
+</style></head><body><div class="wrap">
+<header><div class="logo">🎹 Beat Lab</div><div class="pill">Dark trap · swing · human timing</div></header>
+<h1>Make it knock.<br><span class="grad">Not cartoon.</span></h1>
+<p class="lede">A 16-step trap studio built for Eshan: half-time bounce, rolling hats, sliding 808s, dark minor-key plucks — with swing and humanized timing baked in so it grooves like a person made it.</p>
+
+<section class="card">
+<div class="transport">
+<button class="primary" id="soundBtn">🔊 Enable sound</button><button class="primary" id="playBtn">▶ Play</button>
+<button id="randomBtn">🎲 Randomize</button>
+<button id="clearBtn">Clear</button>
+<button id="exportBtn">⬇ Export WAV (4 bars)</button>
+<button id="shareBtn">🔗 Copy share link</button>
+</div>
+<div class="sliders">
+<div><label>BPM <span class="val" id="bpmVal">142</span></label><input type="range" id="bpm" min="110" max="170" value="142"></div>
+<div><label>Swing <span class="val" id="swingVal">18%</span></label><input type="range" id="swing" min="0" max="45" value="18"></div>
+<div><label>Humanize <span class="val" id="humVal">35%</span></label><input type="range" id="hum" min="0" max="100" value="35"></div>
+<div><label>808 slide / glide <span class="val" id="glideVal">40%</span></label><input type="range" id="glide" min="0" max="100" value="40"></div>
+</div>
+<p class="note" id="status">Tap steps to build the loop. Tap a track name to hear it. Presets are original patterns in the energy you like — no samples, no voice clones.</p>
+<div class="presets" id="presets"></div>
+</section>
+
+<section class="card"><div class="seq" id="seq"></div></section>
+
+<section class="card"><h2 style="margin-top:0">Pads — play it live</h2><div class="pads" id="pads"></div>
+<p class="note">Keyboard: A S D F = kick / snare / hat / 808 · G H J K = clap / open hat / pluck / crash. Space = play/stop.</p></section>
+</div>
+<script>
+const TRACKS=[
+ {id:'kick',name:'Kick',sub:'punch',alt:false},
+ {id:'snare',name:'Snare',sub:'crack',alt:true},
+ {id:'clap',name:'Clap',sub:'layer',alt:true},
+ {id:'hat',name:'Hat',sub:'rolls',alt:false},
+ {id:'ohat',name:'Open hat',sub:'sizzle',alt:false},
+ {id:'bass',name:'808',sub:'slide',alt:true},
+ {id:'pluck',name:'Pluck',sub:'dark minor',alt:false},
+ {id:'crash',name:'Crash',sub:'impact',alt:false}];
+const P=(s)=>s.split('').map(c=>c==='x'?1:0);
+const PRESETS={
+ 'Midnight Monroe':{bpm:142,swing:18,rows:{kick:P('x.....x...x.....'),snare:P('....x.......x...'),clap:P('....x.......x...'),hat:P('x.x.xxx.x.x.xxx.'),ohat:P('..............x.'),bass:P('x.....x...x..x..'),pluck:P('x..x....x..x....'),crash:P('x...............')}},
+ 'Type Energy':{bpm:150,swing:12,rows:{kick:P('x..x....x..x....'),snare:P('....x.......x...'),clap:P('................'),hat:P('xxxxxxxxxxxxxxxx'),ohat:P('......x.......x.'),bass:P('x..x....x..x..x.'),pluck:P('..x...x...x...x.'),crash:P('x...............')}},
+ 'Donchella Nights':{bpm:136,swing:24,rows:{kick:P('x.......x.x.....'),snare:P('....x.......x...'),clap:P('....x.......x.x.'),hat:P('x.xx.x.xxx.xx.x.'),ohat:P('..........x.....'),bass:P('x.......x.x..x..'),pluck:P('x.....x...x.....'),crash:P('................')}},
+ 'Bollywood Trap':{bpm:140,swing:20,rows:{kick:P('x.....x.x.......'),snare:P('....x.......x...'),clap:P('....x.......x...'),hat:P('x.x.x.xxx.x.x.x.'),ohat:P('..............x.'),bass:P('x.....x.x....x..'),pluck:P('x.x..x.x..x..x..'),crash:P('x...............')}}};
+let pattern=structuredClone(PRESETS['Midnight Monroe'].rows);
+let ctx=null,master=null,playing=false,step=0,nextTime=0,timer=null;
+const $=id=>document.getElementById(id);
+function audio(){if(ctx)return ctx;ctx=new (window.AudioContext||window.webkitAudioContext)();
+ master=ctx.createDynamicsCompressor();const g=ctx.createGain();g.gain.value=.9;
+ const verb=ctx.createConvolver();const len=ctx.sampleRate*1.4,buf=ctx.createBuffer(2,len,ctx.sampleRate);
+ for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6);}
+ verb.buffer=buf;const wet=ctx.createGain();wet.gain.value=.16;
+ master.connect(g);g.connect(ctx.destination);master.connect(verb);verb.connect(wet);wet.connect(ctx.destination);
+ return ctx;}
+function noiseBuf(c){const b=c.createBuffer(1,c.sampleRate*.5,c.sampleRate),d=b.getChannelData(0);
+ for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b;}
+let NB=null;
+function env(c,t,a,peak,dec){const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);
+ g.gain.exponentialRampToValueAtTime(.0001,t+a+dec);g.connect(master||c.destination);return g;}
+function playSound(id,t,vel=1,stepIdx=0,c=ctx){
+ if(!NB||NB.sampleRate!==c.sampleRate)NB=noiseBuf(c);
+ const human=1-(Math.random()*.18*($('hum').value/100));
+ vel*=human;
+ if(id==='kick'){const o=c.createOscillator(),g=env(c,t,.002,.95*vel,.34);
+  o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(42,t+.11);o.connect(g);o.start(t);o.stop(t+.4);}
+ if(id==='snare'||id==='clap'){const n=c.createBufferSource();n.buffer=NB;
+  const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=id==='clap'?1500:1900;f.Q.value=.8;
+  const g=env(c,t,.001,.55*vel,id==='clap'?.22:.16);n.connect(f);f.connect(g);n.start(t);n.stop(t+.3);
+  if(id==='snare'){const o=c.createOscillator(),g2=env(c,t,.001,.25*vel,.09);o.frequency.value=190;o.connect(g2);o.start(t);o.stop(t+.12);}}
+ if(id==='hat'||id==='ohat'||id==='crash'){const n=c.createBufferSource();n.buffer=NB;
+  const f=c.createBiquadFilter();f.type='highpass';f.frequency.value=id==='crash'?5200:7600;
+  const dur=id==='hat'?.045:id==='ohat'?.32:1.1;
+  const g=env(c,t,.001,(id==='crash'?.32:.28)*vel,dur);n.connect(f);f.connect(g);n.start(t);n.stop(t+dur+.1);}
+ if(id==='bass'){const notes=[36.71,36.71,43.65,32.7];const f0=notes[Math.floor(stepIdx/4)%4];
+  const o=c.createOscillator(),g=env(c,t,.004,.85*vel,.72);o.type='sine';
+  const glide=$('glide').value/100;o.frequency.setValueAtTime(f0*(1+glide*.7),t);
+  o.frequency.exponentialRampToValueAtTime(f0,t+.05+glide*.14);
+  const sat=c.createWaveShaper();sat.curve=new Float32Array([-1,-.4,0,.4,1]);o.connect(sat);sat.connect(g);o.start(t);o.stop(t+.85);}
+ if(id==='pluck'){const scale=[220,261.63,293.66,329.63,392,440];const f0=scale[[0,2,1,3,2,4,3,1][stepIdx%8]];
+  const o=c.createOscillator(),o2=c.createOscillator(),g=env(c,t,.002,.34*vel,.5);
+  o.type='triangle';o2.type='sine';o.frequency.value=f0;o2.frequency.value=f0*2;
+  const g2=c.createGain();g2.gain.value=.35;o.connect(g);o2.connect(g2);g2.connect(g);o.start(t);o2.start(t);o.stop(t+.6);o2.stop(t+.6);}
+}
+function renderSeq(){const seq=$('seq');seq.innerHTML='';
+ TRACKS.forEach(tr=>{const row=document.createElement('div');row.className='row';
+  const name=document.createElement('div');name.className='tname';name.innerHTML=`${tr.name}<small>${tr.sub}</small>`;
+  name.onclick=async()=>{await unlockAudio();playSound(tr.id,ctx.currentTime+.02,1,0);};
+  row.appendChild(name);
+  for(let i=0;i<16;i++){const b=document.createElement('button');
+   b.className='step'+(i%4===0?' beat':'')+(pattern[tr.id][i]?' on':'')+(tr.alt?' alt':'');
+   b.dataset.track=tr.id;b.dataset.step=i;b.setAttribute('aria-label',tr.name+' step '+(i+1));
+   b.onclick=()=>{pattern[tr.id][i]=pattern[tr.id][i]?0:1;renderSeq();syncUrl();
+    if(pattern[tr.id][i]){audio();ctx.resume();playSound(tr.id,ctx.currentTime+.02,1,i);}};
+   row.appendChild(b);}
+  seq.appendChild(row);});}
+function scheduler(){const spb=60/$('bpm').value/4;
+ while(nextTime<ctx.currentTime+.14){const s=step;
+  const swingDelay=(s%2===1)?spb*($('swing').value/100):0;
+  const humDelay=(Math.random()-.5)*.012*($('hum').value/100);
+  const t=nextTime+swingDelay+humDelay;
+  TRACKS.forEach(tr=>{if(pattern[tr.id][s])playSound(tr.id,t,1,s);});
+  const delay=Math.max(0,(t-ctx.currentTime)*1000);
+  setTimeout(()=>{document.querySelectorAll('.step').forEach(el=>el.classList.toggle('playing',Number(el.dataset.step)===s));},delay);
+  nextTime+=spb;step=(step+1)%16;}}
+function togglePlay(){audio();ctx.resume();playing=!playing;
+ $('playBtn').textContent=playing?'⏸ Stop':'▶ Play';$('playBtn').classList.toggle('active',playing);
+ if(playing){step=0;nextTime=ctx.currentTime+.06;timer=setInterval(scheduler,25);scheduler();}
+ else{clearInterval(timer);document.querySelectorAll('.step').forEach(el=>el.classList.remove('playing'));}}
+async function unlockAudio(){audio();await ctx.resume();
+ const o=ctx.createOscillator(),g=ctx.createGain();g.gain.value=.0001;o.connect(g);g.connect(ctx.destination);
+ o.start();o.stop(ctx.currentTime+.03);
+ $('soundBtn').textContent=ctx.state==='running'?'🔊 Sound on':'🔇 Tap again';
+ $('status').textContent=ctx.state==='running'?'Sound unlocked. Hit Play. If still silent, flip the iPhone silent switch off and raise volume.':'Audio is '+ctx.state+' — tap Enable sound again.';
+ return ctx.state;}
+$('soundBtn').onclick=unlockAudio;
+document.addEventListener('touchend',()=>{if(ctx&&ctx.state!=='running')ctx.resume();},{passive:true});
+$('playBtn').onclick=async()=>{await unlockAudio();togglePlay();};
+$('clearBtn').onclick=()=>{TRACKS.forEach(t=>pattern[t.id]=Array(16).fill(0));renderSeq();syncUrl();};
+$('randomBtn').onclick=()=>{const dens={kick:.22,snare:0,clap:.08,hat:.72,ohat:.08,bass:.24,pluck:.3,crash:.03};
+ TRACKS.forEach(t=>pattern[t.id]=Array.from({length:16},()=>Math.random()<dens[t.id]?1:0));
+ pattern.snare=P('....x.......x...');pattern.kick[0]=1;pattern.bass[0]=1;renderSeq();syncUrl();
+ $('status').textContent='Randomized — snare locked on 5 and 13 so it still bounces. Tweak from here.';};
+Object.keys(PRESETS).forEach(name=>{const b=document.createElement('button');b.textContent=name;
+ b.onclick=()=>{const p=PRESETS[name];pattern=structuredClone(p.rows);$('bpm').value=p.bpm;$('swing').value=p.swing;
+  updateLabels();renderSeq();syncUrl();$('status').textContent='Preset loaded: '+name+' — make it yours.';};
+ $('presets').appendChild(b);});
+TRACKS.forEach(tr=>{const b=document.createElement('button');b.className='pad';b.textContent=tr.name;
+ b.onclick=async()=>{await unlockAudio();playSound(tr.id,ctx.currentTime+.02,1,0);};$('pads').appendChild(b);});
+function updateLabels(){$('bpmVal').textContent=$('bpm').value;$('swingVal').textContent=$('swing').value+'%';
+ $('humVal').textContent=$('hum').value+'%';$('glideVal').textContent=$('glide').value+'%';}
+['bpm','swing','hum','glide'].forEach(id=>$(id).oninput=()=>{updateLabels();syncUrl();});
+function encodePattern(){return TRACKS.map(t=>pattern[t.id].join('')).join('-');}
+function syncUrl(){const q=new URLSearchParams({bpm:$('bpm').value,swing:$('swing').value,p:encodePattern()});
+ history.replaceState(null,'','?'+q.toString());}
+$('shareBtn').onclick=async()=>{syncUrl();try{await navigator.clipboard.writeText(location.href);
+ $('status').textContent='Share link copied — it opens with your exact pattern.';}
+ catch(e){$('status').textContent='Copy this link: '+location.href;}};
+$('exportBtn').onclick=async()=>{audio();$('status').textContent='Rendering 4 bars…';
+ const bpm=Number($('bpm').value),spb=60/bpm/4,dur=spb*64+1.2;
+ const off=new OfflineAudioContext(2,44100*dur,44100);
+ const comp=off.createDynamicsCompressor();comp.connect(off.destination);
+ const oldMaster=master;master=comp;
+ for(let bar=0;bar<4;bar++)for(let s=0;s<16;s++){
+  const t=.05+(bar*16+s)*spb+((s%2===1)?spb*($('swing').value/100):0);
+  TRACKS.forEach(tr=>{if(pattern[tr.id][s])playSound(tr.id,t,1,s,off);});}
+ const buf=await off.startRendering();master=oldMaster;
+ const wav=bufferToWav(buf);const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([wav],{type:'audio/wav'}));a.download='beat-lab-loop.wav';a.click();
+ $('status').textContent='Exported beat-lab-loop.wav — 4 bars, ready to drop in a DAW.';};
+function bufferToWav(buf){const ch=2,len=buf.length*ch*2+44,out=new ArrayBuffer(len),v=new DataView(out);
+ const wstr=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
+ wstr(0,'RIFF');v.setUint32(4,len-8,true);wstr(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);
+ v.setUint16(22,ch,true);v.setUint32(24,buf.sampleRate,true);v.setUint32(28,buf.sampleRate*ch*2,true);
+ v.setUint16(32,ch*2,true);v.setUint16(34,16,true);wstr(36,'data');v.setUint32(40,len-44,true);
+ let o=44;const L=buf.getChannelData(0),R=buf.getChannelData(1);
+ for(let i=0;i<buf.length;i++){[L[i],R[i]].forEach(x=>{v.setInt16(o,Math.max(-1,Math.min(1,x))*32767,true);o+=2;});}
+ return out;}
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|SELECT/.test(document.activeElement.tagName)){e.preventDefault();togglePlay();}
+ const map={a:'kick',s:'snare',d:'hat',f:'bass',g:'clap',h:'ohat',j:'pluck',k:'crash'};
+ const id=map[e.key.toLowerCase()];if(id){audio();ctx.resume();playSound(id,ctx.currentTime+.02,1,0);}});
+(function init(){const q=new URLSearchParams(location.search);
+ if(q.get('bpm'))$('bpm').value=q.get('bpm');if(q.get('swing'))$('swing').value=q.get('swing');
+ if(q.get('p')){const rows=q.get('p').split('-');TRACKS.forEach((t,i)=>{if(rows[i]&&rows[i].length===16)pattern[t.id]=rows[i].split('').map(Number);});}
+ updateLabels();renderSeq();})();
+</script></body></html>
